@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>קניון אלון - גרסת המשחקייה הענקית</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: #1a1a1a; color: white; text-align: center; overflow: hidden; }
+        #game-ui { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.9); padding: 15px; border-radius: 12px; border: 2px solid #3498db; z-index: 100; }
+        #main-container { position: relative; width: 950px; height: 650px; margin: 10px auto; border: 5px solid #333; background: #222; border-radius: 20px; overflow: hidden; }
+        .screen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; }
+        .active { display: flex; }
+        button { padding: 10px 20px; font-size: 15px; cursor: pointer; background: #3498db; color: white; border: none; border-radius: 8px; margin: 5px; transition: 0.2s; }
+        button:hover { background: #2980b9; transform: scale(1.05); }
+
+        /* מכשיר חכם */
+        #device-overlay { display: none; position: absolute; bottom: 20px; left: 20px; width: 280px; height: 530px; background: #111; border: 8px solid #444; border-radius: 35px; z-index: 200; flex-direction: column; padding: 15px; box-shadow: 0 0 40px black; border-top: 25px solid #444; transition: 0.3s; }
+        .tablet-mode { width: 650px !important; height: 450px !important; left: 50% !important; bottom: 50% !important; transform: translate(-50%, 50%); }
+        .app-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+        .app-page { display: none; background: #1e272e; position: absolute; inset: 0; border-radius: 25px; padding: 15px; flex-direction: column; z-index: 210; overflow-y: auto; }
+        
+        .bank-stat { background: rgba(255,255,255,0.1); padding: 10px; margin: 5px; border-radius: 10px; text-align: right; }
+        .contact-item { background: white; color: black; padding: 10px; margin: 5px 0; border-radius: 8px; cursor: pointer; text-align: right; font-weight: bold; }
+        #chat-window { display: none; position: absolute; inset: 0; background: #e5ddd5; flex-direction: column; padding: 10px; border-radius: 25px; color: black; z-index: 220; }
+        #action-overlay { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.9); z-index: 500; align-items: center; justify-content: center; flex-direction: column; }
+        #arc-box { display:none; background:#333; padding:20px; margin:10px; border-radius:15px; border:2px solid #f1c40f; min-width: 300px; }
+    </style>
+</head>
+<body onload="startGame()">
+
+<div id="game-ui">
+    <div id="ui-username" style="color:#f1c40f; font-weight:bold;">טוען...</div>
+    <div>כסף: <span id="ui-money">0</span> 💰</div>
+    <div>רכב: <span id="ui-vehicle">🏃‍♂️</span></div>
+    <div id="device-area" style="display:none; margin-top:10px;">
+        <button onclick="toggleDevice()" id="device-btn" style="background:#2ecc71; width:100%;">📱 פתח מכשיר</button>
+    </div>
+</div>
+
+<div id="action-overlay">
+    <div style="font-size: 70px;" id="action-icon">🏃‍♂️</div>
+    <h2 id="action-text">בדרך...</h2>
+</div>
+
+<div id="main-container">
+    <div id="screen-mall" class="screen active">
+        <h2>קומה 1 🏬</h2>
+        <button onclick="showScreen('screen-arcade')" style="background:#e67e22;">🕹️ משחקייה (6 משחקים!)</button>
+        <button onclick="showScreen('screen-grocery')" style="background:#27ae60;">🛒 מכולת (עבודה)</button>
+        <button onclick="travel('screen-elec')">⚡ אלקטרוניקה</button>
+        <button onclick="travel('screen-floor2')" style="background:#95a5a6;">🛗 מעלית לקומה 2</button>
+    </div>
+
+    <div id="screen-floor2" class="screen">
+        <h2>קומה 2 🍿</h2>
+        <button onclick="showScreen('screen-cinema')">🎬 קולנוע</button>
+        <button onclick="showScreen('screen-library')">📚 ספרייה</button>
+        <button onclick="travel('screen-car-dealer')">🚗 סוכנות רכב</button>
+        <button onclick="travel('screen-floor3')" style="background:#8e44ad;">🌟 מעלית לקומה 3</button>
+        <button onclick="travel('screen-mall')">🛗 מעלית לקומה 1</button>
+    </div>
+
+    <div id="screen-floor3" class="screen">
+        <h2>קומה 3 🥂</h2>
+        <button onclick="showScreen('screen-souvenirs')">🎁 חנות מזכרות</button>
+        <button onclick="showScreen('screen-kosher')">🥯 מסעדה כשרה</button>
+        <button onclick="showScreen('screen-non-kosher')">🍕 מסעדה לא כשרה</button>
+        <button onclick="travel('screen-floor2')">🛗 מעלית לקומה 2</button>
+    </div>
+
+    <div id="screen-arcade" class="screen">
+        <h2>🕹️ המשחקייה של אלון</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <button onclick="playArcade('race')">🏎️ מרוץ קליקים</button>
+            <button onclick="playArcade('slots')">🎰 מכונת מזל</button>
+            <button onclick="playArcade('react')">⚡ מבחן תגובה</button>
+            <button onclick="playArcade('memory')" style="background:#9b59b6;">🧠 זיכרון מספרים</button>
+            <button onclick="playArcade('shooter')" style="background:#c0392b;">🚀 קרב חלליות</button>
+            <button onclick="playArcade('smash')" style="background:#16a085;">🔨 המגרסה</button>
+        </div>
+        <div id="arc-box"><div id="arc-content"></div></div>
+        <button onclick="showScreen('screen-mall')">יציאה מהמשחקייה</button>
+    </div>
+
+    <div id="screen-grocery" class="screen"><h2>🛒 מכולת</h2><button onclick="startWork('שליח', 150, 2000)">📦 עבודה (+150💰)</button><button onclick="showScreen('screen-mall')">חזרה</button></div>
+    <div id="screen-elec" class="screen"><h2>⚡ אלקטרוניקה</h2><button onclick="buyDevice('phone', 1000)">📱 טלפון (1000💰)</button><button onclick="buyDevice('tablet', 2500)">📑 טאבלט (2500💰)</button><button onclick="showScreen('screen-mall')">חזרה</button></div>
+    <div id="screen-car-dealer" class="screen"><h2>🚗 סוכנות רכב</h2><button onclick="buyVehicle(300, '🛴', 1500)">🛴 קורקינט (300💰)</button><button onclick="buyVehicle(800, '🚲', 1000)">🚲 אופניים (800💰)</button><button onclick="buyVehicle(2500, '🚗', 500)">🚗 מכונית (2500💰)</button><button onclick="showScreen('screen-floor2')">חזרה</button></div>
+    <div id="screen-cinema" class="screen"><h2>🎬 קולנוע</h2><button onclick="buyMovie('סרט', 50, 'סיפור מרגש...')">🎟️ קנה כרטיס (50💰)</button><button onclick="startWork('אבטחה', 300, 4000)">👮 עבודה (+300💰)</button><button onclick="showScreen('screen-floor2')">חזרה</button></div>
+    <div id="screen-library" class="screen"><h2>📚 ספרייה</h2><button onclick="buyBook('ספר', 60, 'תוכן מעניין...')">📖 קנה ספר (60💰)</button><button onclick="showScreen('screen-floor2')">חזרה</button></div>
+    <div id="screen-souvenirs" class="screen"><h2>🎁 מזכרות</h2><button onclick="buyStuff('פסלון', 500)">🏆 פסלון זהב (500💰)</button><button onclick="startWork('ניהול', 800, 8000)">📊 עבודה (+800💰)</button><button onclick="showScreen('screen-floor3')">חזרה</button></div>
+    <div id="screen-kosher" class="screen"><h2>🥯 כשר</h2><button onclick="buyStuff('פלאפל', 45)">🥙 פלאפל (45💰)</button><button onclick="showScreen('screen-floor3')">חזרה</button></div>
+    <div id="screen-non-kosher" class="screen"><h2>🍕 לא כשר</h2><button onclick="buyStuff('צ\'יזבורגר', 85)">🧀 צ'יזבורגר (85💰)</button><button onclick="startWork('כלים', 500, 6000)">🧼 עבודה (+500💰)</button><button onclick="showScreen('screen-floor3')">חזרה</button></div>
+
+    <div id="device-overlay">
+        <div class="app-grid">
+            <button onclick="openApp('app-wa')" style="background:#25d366;">WhatsApp</button>
+            <button onclick="openApp('app-bank')" style="background:#f1c40f; color:black;">💰 בנק</button>
+            <button onclick="openApp('app-books')" style="background:#f39c12;">📖 ספרים</button>
+            <button onclick="openApp('app-cinema-tickets')" style="background:#e74c3c;">🎬 סרטים</button>
+        </div>
+        <button onclick="toggleDevice()" style="margin-top:auto; background:#c0392b;">סגור</button>
+
+        <div id="app-wa" class="app-page">
+            <div class="contact-item" onclick="openChat('אלון היוצר', 'המשחקייה עכשיו ענקית!')">👨‍💻 אלון היוצר</div>
+            <div class="contact-item" onclick="openChat('אמא', 'תיזהר בנסיעה עם המכונית')">❤️ אמא</div>
+            <div class="contact-item" onclick="openChat('בוטי חכמי', 'יש משחקים חדשים!')">🤖 בוטי חכמי</div>
+            <div class="contact-item" onclick="openChat('דני', 'בוא למשחק הזיכרון!')">🧠 דני</div>
+            <div id="chat-window">
+                <div style="background:#075e54; color:white; padding:10px;"><span onclick="closeChat()">🔙</span> <span id="chat-name"></span></div>
+                <div id="messages" style="height:300px; padding:10px; background:#e5ddd5;"></div>
+            </div>
+            <button onclick="closeApp('app-wa')" style="margin-top:auto;">חזור</button>
+        </div>
+
+        <div id="app-bank" class="app-page">
+            <h3>בנק</h3>
+            <div class="bank-stat">יתרה: <span id="bank-total">0</span></div>
+            <div class="bank-stat" style="color:green;">הכנסות: +<span id="bank-income">0</span></div>
+            <div class="bank-stat" style="color:red;">הוצאות: -<span id="bank-expense">0</span></div>
+            <button onclick="closeApp('app-bank')">חזור</button>
+        </div>
+
+        <div id="app-books" class="app-page"><h3>ספרים</h3><div id="books-list"></div><button onclick="closeApp('app-books')">חזור</button></div>
+        <div id="app-cinema-tickets" class="app-page"><h3>סרטים</h3><div id="movies-list"></div><button onclick="closeApp('app-cinema-tickets')">חזור</button></div>
+    </div>
+</div>
+
+<script>
+    let player = { money: 0, income: 0, expense: 0, device: null, vehicle: {icon: "🏃‍♂️", speed: 2000}, books: [], movies: [] };
+
+    function startGame() {
+        let n = prompt("כינוי:");
+        if(n === "aloninyo13") { player.money = 1000000; player.income = 1000000; }
+        document.getElementById('ui-username').innerText = "שלום, " + (n || "אורח");
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('ui-money').innerText = player.money;
+        document.getElementById('ui-vehicle').innerText = player.vehicle.icon;
+        document.getElementById('bank-total').innerText = player.money;
+        document.getElementById('bank-income').innerText = player.income;
+        document.getElementById('bank-expense').innerText = player.expense;
+        if(player.device) {
+            document.getElementById('device-area').style.display = 'block';
+            if(player.device === 'tablet') document.getElementById('device-overlay').classList.add('tablet-mode');
+        }
+    }
+
+    function playArcade(type) {
+        document.getElementById('arc-box').style.display = 'block';
+        const c = document.getElementById('arc-content');
+        if(type === 'race') {
+            let p=0; c.innerHTML = `<button onclick="p+=10; if(p>=100){win(100);showScreen('screen-mall')}">קליק: ${p}%</button>`;
+        } else if(type === 'slots') {
+            c.innerHTML = `<button onclick="Math.random()>0.8?win(200):lose(50)">🎰 סובב (50)</button>`;
+        } else if(type === 'react') {
+            c.innerHTML = `<button id='r' style='background:red' onclick="if(this.style.background==='green'){win(150);showScreen('screen-mall')}">חכה לירוק</button>`;
+            setTimeout(()=> {if(document.getElementById('r')) document.getElementById('r').style.background='green'}, 2000);
+        } else if(type === 'memory') {
+            let num = Math.floor(1000 + Math.random()*9000);
+            alert("זכור את המספר: " + num);
+            setTimeout(() => {
+                let ans = prompt("מה היה המספר?");
+                if(ans == num) win(300); else lose(100);
+            }, 500);
+        } else if(type === 'shooter') {
+            c.innerHTML = `<button id='target' style='position:relative; left:0;' onclick="win(250);showScreen('screen-mall')">🎯 פגע בי!</button>`;
+            let move = setInterval(() => {
+                let t = document.getElementById('target');
+                if(t) t.style.left = Math.random()*100 + "px";
+                else clearInterval(move);
+            }, 500);
+        } else if(type === 'smash') {
+            c.innerHTML = `<button id='smash' style='background:gray' onclick="if(this.style.background==='gold'){win(500);showScreen('screen-mall')}else{lose(50)}">לחץ כשהכפתור זהב!</button>`;
+            setTimeout(()=> {if(document.getElementById('smash')) document.getElementById('smash').style.background='gold'}, 1500);
+        }
+    }
+
+    function win(a) { player.money+=a; player.income+=a; updateUI(); alert("זכית ב-"+a); }
+    function lose(a) { player.money-=a; player.expense+=a; updateUI(); alert("הפסדת "+a); }
+    function buyStuff(n, c) { if(player.money>=c){ player.money-=c; player.expense+=c; updateUI(); alert("קנית "+n); } }
+    function buyVehicle(c, i, s) { if(player.money>=c){ player.money-=c; player.expense+=c; player.vehicle={icon:i, speed:s}; updateUI(); alert("תתחדש!"); } }
+    function buyDevice(t, c) { if(player.money>=c){ player.money-=c; player.expense+=c; player.device=t; updateUI(); alert("קנית מכשיר!"); } }
+    function buyBook(t, c, txt) { if(player.money>=c){ player.money-=c; player.expense+=c; player.books.push({title:t, text:txt}); updateUI(); } }
+    function buyMovie(t, c, txt) { if(player.money>=c){ player.money-=c; player.expense+=c; player.movies.push({title:t, text:txt}); updateUI(); } }
+    function startWork(j, s, t) {
+        const ov = document.getElementById('action-overlay');
+        document.getElementById('action-text').innerText = j + "..."; ov.style.display = 'flex';
+        setTimeout(() => { ov.style.display = 'none'; win(s); }, t);
+    }
+    function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.getElementById('arc-box').style.display='none'; }
+    function travel(t) { const ov = document.getElementById('action-overlay'); document.getElementById('action-icon').innerText = player.vehicle.icon; ov.style.display = 'flex'; setTimeout(() => { ov.style.display = 'none'; showScreen(t); }, player.vehicle.speed); }
+    function toggleDevice() { const d = document.getElementById('device-overlay'); d.style.display = (d.style.display==='flex'?'none':'flex'); }
+    function openApp(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeApp(id) { document.getElementById(id).style.display = 'none'; }
+    function openChat(n, m) { document.getElementById('chat-name').innerText = n; document.getElementById('messages').innerText = m; document.getElementById('chat-window').style.display = 'flex'; }
+    function closeChat() { document.getElementById('chat-window').style.display = 'none'; }
+</script>
+</body>
+</html>
